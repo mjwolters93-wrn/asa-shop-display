@@ -13,6 +13,10 @@
     padding:0 3vw; border-bottom:0.6vh solid var(--red); }
   header img { height:8vh; }
   #shop { font-size:4vh; font-weight:700; letter-spacing:.05em; }
+  #right { display:flex; align-items:center; gap:2.5vw; }
+  #week { background:var(--red); border-radius:1vh; padding:.8vh 1.6vw; text-align:center; line-height:1; }
+  #week small { display:block; font-size:1.8vh; font-weight:700; letter-spacing:.1em; opacity:.9; }
+  #week b { display:block; font-size:6vh; }
   #clock { text-align:right; }
   #time { font-size:6vh; font-weight:700; line-height:1; }
   #date { font-size:2.6vh; color:var(--muted); }
@@ -35,7 +39,8 @@
 <header>
   <img src="asa-logo.png" alt="ASA">
   <div id="shop">SHOP</div>
-  <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
+  <div id="right"><div id="week"><small>ASA WEEK</small><b id="wk">--</b></div>
+    <div id="clock"><div id="time">--:--</div><div id="date"></div></div></div>
 </header>
 <main id="stage"></main>
 <footer id="dots"></footer>
@@ -68,8 +73,17 @@ const RELOAD_MINUTES = 30; // pulls new content from the site on its own
 const params = new URLSearchParams(location.search);
 document.getElementById('shop').textContent = (params.get('shop') || 'ASA SHOPS').toUpperCase();
 
+// ASA week = Monday-start week of the year (same as strftime %W): week 1 starts on the
+// year's first Monday; days before it are week 0. Checked: 12/4/26 = 48, 12/18/26 = 50.
+function asaWeek(d){
+  const jan1 = new Date(d.getFullYear(), 0, 1);
+  const yday = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - jan1) / 86400000);
+  const monIdx = (d.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  return Math.floor((yday + 7 - monIdx) / 7);
+}
 function tick(){
   const d = new Date();
+  document.getElementById('wk').textContent = asaWeek(d);
   document.getElementById('time').textContent = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   document.getElementById('date').textContent = d.toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
 }
