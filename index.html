@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASA Shop Display</title>
+<style>
+  :root { --red:#b5121b; --bg:#111417; --panel:#1b1f24; --text:#f2f2f2; --muted:#9aa3ad; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:var(--bg); color:var(--text);
+    font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; overflow:hidden; }
+  header { height:12vh; display:flex; align-items:center; justify-content:space-between;
+    padding:0 3vw; border-bottom:0.6vh solid var(--red); }
+  header img { height:8vh; }
+  #shop { font-size:4vh; font-weight:700; letter-spacing:.05em; }
+  #clock { text-align:right; }
+  #time { font-size:6vh; font-weight:700; line-height:1; }
+  #date { font-size:2.6vh; color:var(--muted); }
+  main { height:82vh; position:relative; }
+  .slide { position:absolute; inset:0; padding:5vh 5vw; display:none; flex-direction:column; justify-content:center; }
+  .slide.active { display:flex; }
+  .slide h1 { font-size:9vh; line-height:1.05; margin-bottom:3vh; }
+  .slide p, .slide li { font-size:4.6vh; line-height:1.35; color:#dfe3e7; }
+  .slide ul { list-style:none; }
+  .slide li::before { content:"■ "; color:var(--red); }
+  .slide iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff; }
+  .tag { display:inline-block; background:var(--red); color:#fff; font-size:2.6vh; font-weight:700;
+    padding:.6vh 1.4vw; border-radius:.6vh; margin-bottom:2.5vh; letter-spacing:.08em; align-self:flex-start; }
+  footer { height:6vh; display:flex; gap:1vw; align-items:center; justify-content:center; }
+  footer span { width:1.4vh; height:1.4vh; border-radius:50%; background:#3a4048; }
+  footer span.on { background:var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <img src="asa-logo.png" alt="ASA">
+  <div id="shop">SHOP</div>
+  <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
+</header>
+<main id="stage"></main>
+<footer id="dots"></footer>
+
+<script>
+/* =========================================================
+   EDIT HERE. Each slide shows for `seconds`, then the next.
+   Types: "text" (title + lines), "web" (embed a page by URL).
+   PUBLIC SITE: no employee names, birthdays, job data or
+   anything internal. Put that in a private page and add it
+   as a "web" slide.
+   ========================================================= */
+const SLIDES = [
+  { type:"text", tag:"WELCOME", seconds:15,
+    title:"American Steel & Aluminum",
+    lines:["Shop display pilot", "Content changes here without touching the TV"] },
+  { type:"text", tag:"SAFETY", seconds:15,
+    title:"Safety first",
+    lines:["Glasses, gloves, hearing protection", "Stay clear of suspended loads", "See something, say something"] },
+  { type:"text", tag:"REMINDER", seconds:15,
+    title:"Clean as you go",
+    lines:["Put tools back where they live", "Clear the aisles before end of shift"] },
+  // Example of a web slide (uncomment to use; some sites refuse to load inside another page):
+  // { type:"web", seconds:60, url:"https://www.asafabplanner.com/" },
+];
+const RELOAD_MINUTES = 30; // pulls new content from the site on its own
+/* ========================================================= */
+
+// Optional per-TV label: add ?shop=Shop%202 to the URL on each TV.
+const params = new URLSearchParams(location.search);
+document.getElementById('shop').textContent = (params.get('shop') || 'ASA SHOPS').toUpperCase();
+
+function tick(){
+  const d = new Date();
+  document.getElementById('time').textContent = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  document.getElementById('date').textContent = d.toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
+}
+tick(); setInterval(tick, 1000);
+
+const stage = document.getElementById('stage'), dots = document.getElementById('dots');
+const els = SLIDES.map(s => {
+  const el = document.createElement('section'); el.className = 'slide';
+  if (s.type === 'web') {
+    const f = document.createElement('iframe'); f.src = s.url; el.appendChild(f);
+  } else {
+    if (s.tag) { const t = document.createElement('div'); t.className='tag'; t.textContent=s.tag; el.appendChild(t); }
+    const h = document.createElement('h1'); h.textContent = s.title || ''; el.appendChild(h);
+    if (s.lines && s.lines.length) {
+      const ul = document.createElement('ul');
+      s.lines.forEach(l => { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); });
+      el.appendChild(ul);
+    }
+  }
+  stage.appendChild(el);
+  dots.appendChild(document.createElement('span'));
+  return el;
+});
+
+let i = -1;
+function next(){
+  if (!els.length) return;
+  if (i >= 0) { els[i].classList.remove('active'); dots.children[i].classList.remove('on'); }
+  i = (i + 1) % els.length;
+  els[i].classList.add('active'); dots.children[i].classList.add('on');
+  setTimeout(next, (SLIDES[i].seconds || 15) * 1000);
+}
+next();
+setTimeout(() => location.reload(), RELOAD_MINUTES * 60 * 1000);
+</script>
+</body>
+</html>
