@@ -73,13 +73,13 @@ const RELOAD_MINUTES = 30; // pulls new content from the site on its own
 const params = new URLSearchParams(location.search);
 document.getElementById('shop').textContent = (params.get('shop') || 'ASA SHOPS').toUpperCase();
 
-// ASA week = Monday-start week of the year (same as strftime %W): week 1 starts on the
-// year's first Monday; days before it are week 0. Checked: 12/4/26 = 48, 12/18/26 = 50.
+// ASA week = the 2026 American Steel Planning Calendar on the wall:
+// weeks run Sunday-Saturday; a week belongs to the year its Wednesday falls in
+// (so Thu 1/1/26 = wk 53 of 2025, Sun 1/4/26 = wk 1, Fri 1/1/27 = wk 52, Sun 1/3/27 = wk 1).
 function asaWeek(d){
-  const jan1 = new Date(d.getFullYear(), 0, 1);
-  const yday = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - jan1) / 86400000);
-  const monIdx = (d.getDay() + 6) % 7; // Mon=0 .. Sun=6
-  return Math.floor((yday + 7 - monIdx) / 7);
+  const wed = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay() + 3, 12);
+  const jan1 = new Date(wed.getFullYear(), 0, 1, 12);
+  return Math.floor(Math.round((wed - jan1) / 86400000) / 7) + 1;
 }
 function tick(){
   const d = new Date();
