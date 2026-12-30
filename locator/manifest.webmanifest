@@ -1,0 +1,1 @@
+{ "name": "Package Locator", "short_name": "Locator", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f3f4f2", "theme_color": "#f3f4f2", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }

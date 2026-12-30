@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Package Locator</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: light dark; --bg:#f3f4f2; --fg:#1b1e1c; --mute:#5d6560; --line:#c4cac6; --field:#fff; --go:#b4470f; --ok:#1d6b37; --okbg:#d9efdf; --bad:#a32020; --badbg:#f8dcd9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191c1a; --fg:#eef0ee; --mute:#a3aba6; --line:#454c48; --field:#242826; --go:#c9561a; --ok:#7fd49a; --okbg:#1c3a26; --bad:#ff9c93; --badbg:#4a211e; } }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.35 "Segoe UI",Roboto,-apple-system,sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:12px 12px 40px; display:grid; gap:14px; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:18px; margin:6px 0 0; } p { margin:0; }
+  .hint { color:var(--mute); font-size:15px; }
+  button, select, input { font:inherit; min-height:50px; border-radius:8px; width:100%; }
+  button { font-weight:700; color:#fff; background:var(--go); border:0; padding:8px 12px; }
+  button.alt { color:var(--fg); background:var(--field); border:1px solid var(--line); }
+  button:disabled { opacity:.5; }
+  select, input { color:inherit; background:var(--field); border:1px solid var(--line); padding:8px 12px; }
+  .big button { min-height:72px; font-size:20px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; } .top button { width:auto; min-height:44px; }
+  .flash { border-radius:10px; padding:14px; font-size:20px; font-weight:700; border:1px solid var(--line); background:var(--field); overflow-wrap:anywhere; }
+  .flash small { display:block; font-size:16px; font-weight:400; }
+  .flash.ok { background:var(--okbg); color:var(--ok); border-color:var(--ok); } .flash.bad { background:var(--badbg); color:var(--bad); border-color:var(--bad); }
+  ul { list-style:none; margin:0; padding:0; } li { padding:9px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; } li b { font-size:18px; }
+  label.pick { display:flex; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); min-height:52px; }
+  label.pick input { width:26px; min-height:26px; flex:none; margin:0; } label.pick span { flex:1; } label.pick select { width:auto; max-width:46%; }
+  canvas, video { display:block; max-width:100%; margin:0 auto; } canvas { background:#fff; border:1px solid var(--line); max-height:34vh; }
+  :focus-visible { outline:3px solid var(--go); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1 id="title">Package Locator</h1><button id="home" class="alt" hidden>Home</button></div>
+
+  <div id="v-home" class="big" style="display:grid;gap:12px">
+    <p id="msg" class="flash" role="status" hidden></p>
+    <button id="goCount">Count a location</button>
+    <button id="goPrint">Print stickers</button>
+    <button id="goResults" class="alt">Results</button>
+    <p id="state" class="hint"></p>
+    <button id="sync" class="alt">Sync now</button>
+    <button id="goSetup" class="alt" style="min-height:50px;font-size:17px">Set up this device</button>
+  </div>
+
+  <div id="v-count" style="display:grid;gap:12px" hidden>
+    <p id="where" class="flash"></p>
+    <input id="scan" aria-label="Scan here" placeholder="Scan here" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none">
+    <p id="hit" class="flash" role="status" hidden></p>
+    <button id="noSticker" hidden>No sticker on it? Print one</button>
+    <button id="cam" class="alt">Scan with this device’s camera</button>
+    <video id="video" playsinline muted hidden></video>
+    <button id="done" hidden>Done</button>
+    <button id="cancel" class="alt" hidden>Throw this count away</button>
+    <ul id="list"></ul>
+  </div>
+
+  <div id="v-steel" style="display:grid;gap:12px" hidden>
+    <p>These have every stickered cut copy with the pink. Check the ones whose <b>steel you can see</b>.</p>
+    <div id="steel"></div>
+    <button id="save">Save count</button>
+    <button id="back" class="alt">Back to scanning</button>
+  </div>
+
+  <div id="v-print" style="display:grid;gap:12px" hidden>
+    <p id="phere" class="flash" hidden></p>
+    <p id="pmsg" class="flash" role="status" hidden></p>
+    <div id="ask" class="row" hidden><button id="yes">Yes, it printed</button><button id="no" class="alt">No label</button></div>
+    <button id="next" hidden>Next item</button>
+    <label for="find">Type the job and item</label>
+    <input id="find" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Like 1883 377">
+    <ul id="found"></ul>
+    <div id="job" hidden style="display:grid;gap:10px"><h2 id="jobName"></h2><p id="jobInfo" class="hint"></p><p>Tap the copy in your hand. It prints right away.</p><div id="copies" style="display:grid;gap:8px"></div></div>
+    <canvas id="label" width="384" height="240" role="img" aria-label="Label preview" hidden></canvas>
+    <button id="toCount" hidden>Back to scanning</button>
+    <div id="locbox"><h2>Location stickers</h2><div id="locs" style="display:grid;gap:8px"></div></div>
+    <label for="size">Label loaded in the printer</label>
+    <select id="size"><option value="240">30 x 50 mm</option><option value="624">50 x 80 mm</option></select>
+  </div>
+
+  <div id="v-results" style="display:grid;gap:12px" hidden>
+    <p id="walk" class="hint"></p>
+    <input id="rfind" autocomplete="off" spellcheck="false" placeholder="Find a Job-Item" aria-label="Find a Job-Item">
+    <div id="rows"></div>
+  </div>
+
+  <div id="v-setup" style="display:grid;gap:12px" hidden>
+    <p id="slink" class="flash" hidden></p>
+    <button id="use" hidden>Set up this device</button>
+    <canvas id="sqr" hidden role="img" aria-label="Setup code"></canvas>
+    <p id="shint">On the PC, open the link on the Setup tab of the locator Sheet. Then scan the code it shows.</p>
+    <input id="sscan" aria-label="Scan the setup code here" placeholder="Scan the setup code here" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p id="smsg" class="flash" role="status" hidden></p>
+  </div>
+</main>
+<script src="logic.js"></script>
+<script src="qrcode.js"></script>
+<script>
+const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
+const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => ABC[b % 32]).join('');
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+
+// ---- Saved on this device ----
+const mem = { get(k, d) { try { const v = localStorage.getItem('loc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { localStorage.setItem('loc.' + k, JSON.stringify(v)); } };
+let cfg = mem.get('cfg', null), base = mem.get('base', { released: [], stickers: [], counts: [], pulled: '' }), outbox = mem.get('outbox', []), draft = mem.get('draft', null);
+let device = mem.get('device', null); if (!device) { device = 'D-' + newId().slice(0, 4); mem.set('device', device); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+// Everything known = what the Sheet last sent plus what is still waiting to go.
+function all() {
+  const have = new Set([...base.stickers.map(s => s.id), ...base.counts.map(c => c.cid)]);
+  return { released: base.released, stickers: base.stickers.concat(outbox.filter(e => e.type === 'sticker' && !have.has(e.id))), counts: base.counts.concat(outbox.filter(e => e.type === 'count' && !have.has(e.cid))) };
+}
+function keep(ev) { const next = outbox.concat(ev); mem.set('outbox', next); outbox = next; paintState(); sync(); }
+
+// ---- Sync ----
+let syncing = false, again = false, syncErr = '';
+async function sync() {
+  if (!cfg) return paintState();
+  if (syncing) { again = true; return; }
+  syncing = true; paintState();
+  try {
+    const sent = outbox.slice(0, 500);
+    const r = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ op: 'sync', pass: cfg.pass, device, events: sent }), signal: AbortSignal.timeout(45000) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error === 'Wrong passcode' ? 'The passcode changed. Set up this device again.' : j.error);
+    base = { released: j.released, stickers: j.stickers, counts: j.counts, pulled: j.pulled }; mem.set('base', base);
+    const gone = new Set(sent.map(e => e.id || e.cid)); outbox = outbox.filter(e => !gone.has(e.id || e.cid)); mem.set('outbox', outbox);
+    if (outbox.length) again = true;
+    syncErr = '';
+  } catch (e) { syncErr = e.name === 'TypeError' || e.name === 'TimeoutError' ? 'Can’t reach the Sheet right now.' : e.message; }
+  syncing = false; paintState();
+  if (!$('v-results').hidden) paintResults();
+  if (again) { again = false; if (!syncErr) sync(); }
+}
+function paintState() {
+  const a = [];
+  if (!cfg) a.push('This device isn’t set up yet, so nothing reaches the Sheet.');
+  else a.push(syncing ? 'Syncing…' : syncErr || 'Synced.');
+  a.push(outbox.length ? `${outbox.length} saved here, waiting to send.` : 'Nothing waiting to send.');
+  a.push(base.released.length ? `Released list: ${base.released.length} items, pulled ${base.pulled}.` : 'No released list yet.');
+  $('state').textContent = a.join(' '); $('sync').disabled = syncing || !cfg; $('goSetup').hidden = !!cfg && !syncErr.includes('passcode');
+}
+addEventListener('online', sync); setInterval(() => { if (outbox.length) sync(); }, 60000);
+$('sync').onclick = sync;
+
+// ---- Screens ----
+const VIEWS = { home: 'Package Locator', count: 'Count', steel: 'Is the steel here?', print: 'Print stickers', results: 'Results', setup: 'Set up' };
+function go(v) {
+  for (const k in VIEWS) $('v-' + k).hidden = k !== v;
+  $('title').textContent = VIEWS[v]; $('home').hidden = v === 'home'; if (v !== 'count') stopCam(); scrollTo(0, 0);
+  if (v === 'home') { $('goCount').textContent = draft ? `Continue ${locName(draft.loc)} (${draft.ids.length})` : 'Count a location'; paintState(); }
+}
+function flash(id, state, big, small) { const e = $(id); e.hidden = !big; e.className = 'flash ' + (state || ''); e.textContent = big || ''; if (small) e.append(el('small', small)); }
+$('home').onclick = () => { flash('msg'); go('home'); };
+let audio;
+function beep(good) {
+  try { audio = audio || new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = good ? 1200 : 260; g.gain.value = .2; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + (good ? .08 : .4)); } catch {}
+  if (!good && navigator.vibrate) navigator.vibrate(300);
+}
+// The scanner types into the box. It may or may not press Enter or Tab after, so a short pause also ends a scan.
+function onScan(box, fn) {
+  let t = 0; const fire = () => { clearTimeout(t); const v = box.value.trim(); box.value = ''; if (v) fn(v); };
+  box.addEventListener('input', () => { clearTimeout(t); t = setTimeout(fire, 400); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || (e.key === 'Tab' && box.value)) { e.preventDefault(); fire(); } });
+}
+
+// ---- Count a location ----
+let info = {}; // sticker id -> sticker, rebuilt when a count opens
+$('goCount').onclick = openCount;
+function openCount() { info = {}; all().stickers.forEach(s => info[s.id] = s); flash('hit'); go('count'); paintCount(); $('scan').focus(); }
+const label = id => { const s = info[id]; return s ? `${s.ji} ${copyOf(s.copy).big}` : `Unknown sticker ${id}`; };
+function paintCount() {
+  flash('where', '', draft ? locName(draft.loc) : 'Scan the location sticker', draft ? `${draft.ids.length} ${draft.ids.length === 1 ? 'copy' : 'copies'} scanned` : 'Then scan every copy in it');
+  $('done').hidden = $('cancel').hidden = $('noSticker').hidden = !draft; $('cancel').textContent = 'Throw this count away'; $('list').replaceChildren(...(draft ? draft.ids.slice().reverse().map(id => el('li', label(id))) : []));
+}
+function scanned(v) {
+  const bad = (a, b) => { beep(false); flash('hit', 'bad', a, b); }, ok = (a, b) => { beep(true); flash('hit', 'ok', a, b); };
+  const loc = /^LOC-(\w+)$/i.exec(v), pk = /^PK:([A-Z0-9]{8})$/i.exec(v);
+  if (loc) {
+    const l = LOCS.find(x => x.id === loc[1].toUpperCase());
+    if (!l) return bad('That location isn’t set up', v);
+    if (draft && draft.loc !== l.id) return bad(`Still counting ${locName(draft.loc)}`, 'Tap Done before you start another location.');
+    if (!draft) { draft = { cid: newId(), loc: l.id, ids: [] }; mem.set('draft', draft); }
+    ok(l.name, 'Now scan every copy here.'); return paintCount();
+  }
+  if (!pk) return bad('Not a locator sticker', v.slice(0, 60));
+  const id = pk[1].toUpperCase(), s = info[id];
+  if (!draft) return bad('Scan the location first', label(id));
+  if (draft.ids.includes(id)) return ok(label(id), 'Already counted.');
+  draft.ids.push(id); mem.set('draft', draft); paintCount();
+  if (!s) return bad('Unknown sticker, counted anyway', 'It was printed on a device that hasn’t synced.');
+  // Check this one sticker as if the count ended now.
+  const a = all(), r = buildReport(a.released, a.stickers, a.counts.concat({ ...draft, done: new Date().toISOString(), steel: [] })).rows.find(x => x.id === id);
+  if (r && r.result === 'Wrong spot') bad(label(id), `Fab Planner says ${r.expected}. ${r.why}.`);
+  else if (r && r.result === 'Old sticker') bad(label(id), 'Old sticker. A newer one was printed, so pull this one off.');
+  else if (r && r.result === 'Not released') bad(label(id), 'Not on the released list.');
+  else ok(label(id));
+}
+onScan($('scan'), scanned);
+document.addEventListener('click', () => { if (!$('v-count').hidden) $('scan').focus({ preventScroll: true }); });
+$('cancel').onclick = () => { if ($('cancel').textContent !== 'Tap again to throw it away') { $('cancel').textContent = 'Tap again to throw it away'; return; } draft = null; mem.set('draft', null); flash('hit'); paintCount(); };
+$('done').onclick = () => {
+  const a = all(), jobs = [...new Set(draft.ids.map(id => info[id] && info[id].ji).filter(Boolean))].filter(ji => { const r = a.released.find(x => x.ji === ji); return r && r.asm !== 'Complete' && paperComplete(ji, draft.ids, a.stickers); }).sort();
+  if (!jobs.length) return finish([]);
+  $('steel').replaceChildren(...jobs.map(ji => { const l = el('label', null, 'pick'), c = el('input'); c.type = 'checkbox'; c.value = ji; l.append(c, el('span', ji)); return l; })); go('steel');
+};
+$('back').onclick = () => { go('count'); paintCount(); $('scan').focus(); };
+$('save').onclick = () => finish([...$('steel').querySelectorAll('input:checked')].map(c => c.value));
+function finish(steel) {
+  const c = { type: 'count', cid: draft.cid, loc: draft.loc, done: new Date().toISOString(), ids: draft.ids, steel };
+  keep(c); draft = null; mem.set('draft', null);
+  go('home'); flash('msg', 'ok', `${locName(c.loc)} counted`, `${c.ids.length} ${c.ids.length === 1 ? 'copy' : 'copies'} saved.`);
+}
+
+// ---- Camera, for a phone or tablet ----
+let stream = null, camLast = '', camAt = 0;
+function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('video').hidden = true; $('cam').textContent = 'Scan with this device’s camera'; }
+$('cam').onclick = async () => {
+  if (stream) return stopCam();
+  try {
+    if (!window.jsQR) await new Promise((ok, no) => { const s = el('script'); s.src = 'jsqr.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+  } catch { return flash('hit', 'bad', 'The camera didn’t open', 'Allow the camera for this page, or use the trigger.'); }
+  const v = $('video'), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+  v.srcObject = stream; v.hidden = false; $('cam').textContent = 'Stop the camera'; await v.play();
+  while (stream) {
+    if (v.videoWidth) {
+      c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth); g.drawImage(v, 0, 0, c.width, c.height);
+      const q = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      if (q && q.data) { if (q.data !== camLast || Date.now() - camAt > 3000) scanned(q.data); camLast = q.data; camAt = Date.now(); }
+    }
+    await sleep(120);
+  }
+};
+
+// ---- Labels ----
+const PLAIN = 'Arial, Helvetica, sans-serif';
+function fit(g, text, x, y, w, h) { let px = h; do g.font = `bold ${px}px ${PLAIN}`; while (g.measureText(text).width > w && --px > 9); g.fillText(text, x, y); }
+function qrOn(g, data, x, y, k) { const q = qrcode(0, 'M'); q.addData(data, 'Byte'); q.make(); const n = q.getModuleCount(); if (g) for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect(x + i * k, y + r * k, k, k); return n; }
+function drawLabel(c, L) { // L = { data, big, sub, l1, l2 }
+  const H = c.height = +$('size').value; c.width = 384; const g = c.getContext('2d', { willReadFrequently: true }), tall = H > 300;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 384, H); g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (tall) {
+    fit(g, L.big, 192, 62, 368, 100); fit(g, L.sub, 192, 134, 368, 44);
+    const k = 10, n = qrOn(null, L.data); qrOn(g, L.data, Math.round((384 - n * k) / 2), 180, k);
+    fit(g, L.l1, 192, 180 + n * k + 82, 368, 80); if (L.l2) fit(g, L.l2, 192, 180 + n * k + 168, 368, 80);
+  } else {
+    fit(g, L.big, 192, 36, 368, 62);
+    const k = 6, n = qrOn(null, L.data), side = n * k, y = 72 + Math.floor((168 - side) / 2) + 6, x = 24; qrOn(g, L.data, x, y, k);
+    const cx = (x + side + 24 + 376) / 2, w = 376 - (x + side + 24);
+    fit(g, L.sub, cx, 98, w, 30); fit(g, L.l1, cx, L.l2 ? 146 : 170, w, 50); if (L.l2) fit(g, L.l2, cx, 202, w, 50);
+  }
+  const im = g.getImageData(0, 0, 384, H), d = im.data;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i+1] = d[i+2] = (0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2] < 128) ? 0 : 255;
+  g.putImageData(im, 0, 0); return im;
+}
+const stickerLabel = s => { const c = copyOf(s.copy), i = s.ji.indexOf('-'); return { data: 'PK:' + s.id, big: c.big, sub: s.spot ? s.spot.toUpperCase() : c.sub, l1: s.ji.slice(0, i), l2: s.ji.slice(i + 1) }; };
+const locLabel = l => ({ data: 'LOC-' + l.id, big: l.name.toUpperCase(), sub: 'LOCATION', l1: 'SCAN', l2: 'FIRST' });
+
+// ---- REEKON P1L Bluetooth print format, as documented by the PrintR project (github.com/altmank/printr, MIT). ----
+const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`, ROW = 48, FEED = 5, CHUNK = 180, PACE_MS = 17;
+let printer = null;
+function encode(im) {
+  const n = im.height + FEED, rows = [];
+  for (let y = 0; y < n; y++) { const r = new Uint8Array(ROW); if (y < im.height) for (let x = 0; x < 384; x++) if (im.data[(y * 384 + x) * 4] < 128) r[x >> 3] |= 0x80 >> (x & 7); rows.push(r); }
+  const out = [];
+  for (let s = 0, i = 1; i <= n; i++) {
+    if (i < n && rows[i].every((b, k) => b === rows[s][k])) continue;
+    const r = rows[s], cnt = i - s; s = i;
+    let lead = 0; while (lead < ROW && !r[lead]) lead++;
+    out.push(0x3C, cnt & 255, cnt >> 8);
+    if (lead === ROW) { out.push(ROW, 0); continue; }
+    let end = ROW; while (!r[end - 1]) end--;
+    out.push(lead, ROW - end, ...r.subarray(lead, end));
+  }
+  if (out.length > 65535) throw new Error('This label has too much detail to send.');
+  return [Uint8Array.of(0x3A,0x5A,0,0,0,0,0,0x0A), Uint8Array.of(0x3A,ROW,n&255,n>>8,out.length&255,out.length>>8,0,FEED), Uint8Array.from(out)];
+}
+// Prints labels one at a time and calls each one's done() as it finishes.
+async function printAll(jobs) {
+  if (!navigator.bluetooth) throw new Error('This browser can’t print. Use Chrome on the C61.');
+  if (!printer) { flash('pmsg', '', 'Choose the printer whose name starts with P1L.'); printer = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'P1L' }, { services: [uuid('af30')] }], optionalServices: [uuid('ae30')] }); }
+  let lastBusy = 0, heard = false, notify = null;
+  const onStatus = e => { const v = e.target.value; heard = true; if (v.byteLength > 1 && v.getUint8(1) & 8) lastBusy = Date.now(); };
+  try {
+    flash('pmsg', '', 'Connecting…');
+    const svc = await (await printer.gatt.connect()).getPrimaryService(uuid('ae30')), write = await svc.getCharacteristic(uuid('ae01'));
+    notify = await svc.getCharacteristic(uuid('ae02')); notify.addEventListener('characteristicvaluechanged', onStatus); await notify.startNotifications();
+    for (let j = 0; j < jobs.length; j++) {
+      flash('pmsg', '', `Printing ${j + 1} of ${jobs.length}…`); lastBusy = 0; let sent = 0;
+      try {
+        for (const p of encode(drawLabel($('label'), jobs[j].label))) for (let i = 0; i < p.length; i += CHUNK) {
+          const t = Date.now(), part = p.slice(i, i + CHUNK);
+          await (write.writeValueWithoutResponse ? write.writeValueWithoutResponse(part) : write.writeValue(part)); sent += part.length;
+          await sleep(Math.max(0, PACE_MS - (Date.now() - t)));
+        }
+        // The printer never says "done". It repeats "busy" while printing, then goes quiet.
+        const end = Date.now(); while (Date.now() - Math.max(end, lastBusy) < 1700 && Date.now() - end < 20000) await sleep(100);
+        if (!lastBusy) throw new Error('The printer never said it was printing.');
+      } catch (e) { if (!sent) throw e; if (!await askPrinted(jobs[j], e)) throw new Error('Stopped. Check the printer, then try again.'); }
+      jobs[j].done();
+    }
+  } finally {
+    if (notify) notify.removeEventListener('characteristicvaluechanged', onStatus);
+    if (printer && printer.gatt.connected) printer.gatt.disconnect();
+    if (!heard) printer = null;
+  }
+}
+function askPrinted(job, e) {
+  flash('pmsg', 'bad', `Did a full ${job.name} label come out?`, e.message || String(e)); $('ask').hidden = false;
+  return new Promise(r => { const end = v => { $('ask').hidden = true; r(v); }; $('yes').onclick = () => end(true); $('no').onclick = () => end(false); });
+}
+async function runPrint(jobs, okText) {
+  document.querySelectorAll('#v-print button').forEach(b => { if (b.id !== 'yes' && b.id !== 'no') b.disabled = true; }); $('home').disabled = true; $('label').hidden = false; scrollTo(0, 0);
+  try { await printAll(jobs); flash('pmsg', 'ok', okText); }
+  catch (e) { flash('pmsg', 'bad', e.name === 'NotFoundError' ? 'No printer chosen' : 'Didn’t finish printing', e.name === 'NotFoundError' ? 'Check that it’s on and the BOLDR app is closed, then try again.' : e.message || String(e)); }
+  document.querySelectorAll('#v-print button').forEach(b => b.disabled = false); $('home').disabled = false;
+}
+
+// ---- Print screen ----
+$('goPrint').onclick = $('noSticker').onclick = () => {
+  go('print'); flash('pmsg'); nextJob('');
+  $('phere').hidden = $('toCount').hidden = !draft; $('locbox').hidden = !!draft;
+  if (draft) flash('phere', '', `Counting ${locName(draft.loc)}`, 'What you print here is counted here. No need to scan it.');
+};
+$('toCount').onclick = () => openCount();
+function nextJob(start) { $('job').hidden = $('next').hidden = $('label').hidden = true; $('find').value = start; paintFound(); $('find').focus(); }
+$('size').value = mem.get('size', '240'); $('size').onchange = () => { mem.set('size', $('size').value); $('label').hidden = true; };
+// "1883 377" and "1883-377" both mean 1883-377.
+function typed() { const m = /^\s*(\w+)[\s-]+(\S.*?)\s*$/.exec($('find').value); return m ? `${m[1]}-${m[2]}`.toUpperCase().slice(0, 40) : ''; }
+function paintFound() {
+  const q = $('find').value.trim().toLowerCase().split(/[\s-]+/).filter(Boolean), t = typed();
+  const hits = q.length ? base.released.filter(r => q.every(w => (r.ji + ' ' + r.desc).toLowerCase().includes(w))) : [], exact = hits.find(r => r.ji.toUpperCase() === t);
+  if (exact) { hits.splice(hits.indexOf(exact), 1); hits.unshift(exact); }
+  const btn = (text, fn) => { const li = el('li'), b = el('button', text, 'alt'); b.style.textAlign = 'left'; b.onclick = fn; li.append(b); return li; };
+  const as = t && !exact ? [btn(`Use ${t} as typed${base.released.length ? ' (not on the released list)' : ''}`, () => openJob({ ji: t, desc: '', bay: '' }))] : [];
+  $('found').replaceChildren(...hits.slice(0, 8).map(r => btn(`${r.ji}  ${r.desc}`, () => openJob(r))), ...(hits.length > 8 ? [el('li', `${hits.length - 8} more. Keep typing.`)] : []), ...as);
+}
+$('find').oninput = () => { $('job').hidden = $('label').hidden = true; paintFound(); };
+// Enter opens the item only when what was typed is exact, or when there is no list to check it against.
+$('find').onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const t = typed(), r = base.released.find(x => x.ji.toUpperCase() === t); if (r) openJob(r); else if (t && !base.released.length) openJob({ ji: t, desc: '', bay: '' }); };
+function openJob(r) {
+  $('found').replaceChildren(); $('find').value = r.ji; $('find').blur(); $('job').hidden = false;
+  $('jobName').textContent = r.ji;
+  $('jobInfo').textContent = base.released.includes(r) ? [r.desc, r.bay || 'No assembly bay', `Assembly ${(r.asm || 'step missing').toLowerCase()}`].join(' · ') : base.released.length ? 'Not on the released list. It will show as Not released.' : 'No released list on this device yet, so this can’t be checked.';
+  const st = all().stickers.filter(s => s.ji === r.ji);
+  $('copies').replaceChildren(...COPIES.map(c => {
+    const box = el('div', null, c.pick ? 'row' : ''), b = el('button', `${c.big} ${c.sub}`, 'alt'), had = st.filter(s => s.copy === c.id); let sel = null; b.style.width = '100%';
+    if (had.length) b.append(el('br'), el('small', c.pick ? `Printed for ${[...new Set(had.map(s => s.spot))].join(', ')}` : 'Already printed. Tap to replace it.', 'hint'));
+    box.append(b);
+    if (c.pick) { sel = el('select'); sel.setAttribute('aria-label', `Where the ${c.big} copy goes`); SPOTS.forEach(x => sel.append(el('option', x))); sel.value = c.id === 'ROBO' ? 'Shop 3' : c.id === 'BRAKE' ? 'Shop 4' : SPOTS.includes(r.bay) ? r.bay : SPOTS[1]; box.append(sel); }
+    b.onclick = async () => {
+      const s = { type: 'sticker', id: newId(), ji: r.ji, copy: c.id, spot: sel ? sel.value : '' };
+      await runPrint([{ name: c.big, label: stickerLabel(s), done() {
+        keep({ ...s, at: new Date().toISOString() }); info[s.id] = s;
+        if (draft) { // the new sticker takes the place of any older one already in this count
+          const old = new Set(st.filter(o => o.copy === s.copy && (o.spot || '') === s.spot).map(o => o.id));
+          draft.ids = draft.ids.filter(id => !old.has(id)).concat(s.id); mem.set('draft', draft);
+        }
+      } }], `Printed ${r.ji} ${c.big}`);
+      openJob(r); $('next').hidden = $('pmsg').className !== 'flash ok';
+    };
+    return box;
+  }));
+  $('next').onclick = () => { flash('pmsg'); nextJob(r.ji.split('-')[0] + ' '); };
+}
+$('locs').replaceChildren(...LOCS.map(l => { const b = el('button', `Print ${l.name}`, 'alt'); b.onclick = () => runPrint([{ name: l.name, label: locLabel(l), done() {} }], `Printed ${l.name}`); return b; }));
+
+// ---- Results ----
+$('goResults').onclick = () => { go('results'); paintResults(); sync(); };
+$('rfind').oninput = paintResults;
+function paintResults() {
+  const a = all(), rep = buildReport(a.released, a.stickers, a.counts), q = $('rfind').value.trim().toLowerCase(), when = t => new Date(t).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('walk').textContent = LOCS.map(l => `${l.name}: ${rep.latest[l.id] ? when(rep.latest[l.id].done) : 'not counted'}`).join(' · ');
+  const groups = {}; rep.rows.filter(r => !q || r.ji.toLowerCase().includes(q)).forEach(r => (groups[r.result] = groups[r.result] || []).push(r));
+  const kids = [];
+  for (const g in groups) {
+    const ul = el('ul'); kids.push(el('h2', `${g} (${groups[g].length})`), ul);
+    groups[g].forEach(r => { const li = el('li'), c = copyOf(r.copy); li.append(el('b', c ? `${r.ji} ${c.big}` : `Sticker ${r.id}`)); const t = []; if (r.found) t.push(`Found in ${r.found}.`); else if (r.seenLoc) t.push(`Last seen in ${r.seenLoc}, ${when(r.seenAt)}.`); if (g !== 'OK' && r.expected) t.push(`Should be in ${r.expected}.`); if (g !== 'OK' && r.why) t.push(`${r.why}.`); if (r.note) t.push(`${r.note}.`); li.append(el('br'), t.join(' ')); ul.append(li); });
+  }
+  $('rows').replaceChildren(...(kids.length ? kids : [el('p', q ? 'No sticker matches that.' : 'Nothing to show yet. Print stickers, then count a location.')]));
+}
+
+// ---- Setup. The code holds the Sheet address and passcode. It rides after the # so it is never sent to GitHub. ----
+function readSetup(v) { const m = /(?:#setup=)?(https(?::|%3A)[^|]+)\|([A-Za-z0-9]{20,})$/i.exec(v); if (!m) return null; const url = decodeURIComponent(m[1].replace(/^.*#setup=/, '')); return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) ? { url, pass: m[2] } : null; }
+async function useSetup(c) {
+  flash('smsg', '', 'Checking…'); const old = cfg; cfg = c; syncErr = ''; while (syncing) await sleep(100); await sync();
+  if (syncErr) { const why = syncErr; cfg = old; syncErr = ''; paintState(); return flash('smsg', 'bad', 'That didn’t work', why); }
+  mem.set('cfg', c); go('home'); flash('msg', 'ok', 'This device is set up', `${base.released.length} released items loaded.`);
+}
+onScan($('sscan'), v => { const c = readSetup(v); if (c) useSetup(c); else flash('smsg', 'bad', 'That isn’t a setup code'); });
+$('goSetup').onclick = () => { go('setup'); $('sscan').focus(); };
+if (location.hash.startsWith('#setup=')) {
+  const raw = decodeURIComponent(location.hash.slice(7)), c = readSetup(raw); history.replaceState(null, '', location.pathname);
+  go('setup');
+  if (!c) flash('slink', 'bad', 'That setup link isn’t right', 'Cell B1 needs the web app URL that ends in /exec.');
+  else {
+    flash('slink', '', 'Scan this with the handheld', 'On the handheld: Set up this device, then pull the trigger. Don’t share this code.');
+    const cv = $('sqr'), q = qrcode(0, 'M'); q.addData(`${c.url}|${c.pass}`, 'Byte'); q.make(); const n = q.getModuleCount(), k = 6; cv.width = cv.height = (n + 8) * k; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) g.fillRect((i + 4) * k, (r + 4) * k, k, k);
+    cv.hidden = false; cv.style.maxHeight = 'none'; $('use').hidden = false; $('use').onclick = () => useSetup(c); $('shint').hidden = $('sscan').hidden = true;
+  }
+} else go('home');
+sync();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
